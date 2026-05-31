@@ -1,0 +1,270 @@
+package qt
+
+// ============================================================
+// このファイルは genbindings (emitodin.go) により自動生成されました。
+// 元ヘッダ: qfutureinterface.h
+// 手で編集しないでください。
+// ============================================================
+
+import "core:c"
+import "../libmiqt"
+
+foreign import qt_cabi "system:qt_cabi"
+
+@(default_calling_convention="c")
+foreign qt_cabi {
+	@(link_name="QFutureInterfaceBase_cancel") _cabi_QFutureInterfaceBase_cancel :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_delete") _cabi_QFutureInterfaceBase_delete :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_expectedResultCount") _cabi_QFutureInterfaceBase_expectedResultCount :: proc "c" (self: rawptr) -> i32 ---
+	@(link_name="QFutureInterfaceBase_isCanceled") _cabi_QFutureInterfaceBase_isCanceled :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isFinished") _cabi_QFutureInterfaceBase_isFinished :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isPaused") _cabi_QFutureInterfaceBase_isPaused :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isProgressUpdateNeeded") _cabi_QFutureInterfaceBase_isProgressUpdateNeeded :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isResultReadyAt") _cabi_QFutureInterfaceBase_isResultReadyAt :: proc "c" (self: rawptr, index: i32) -> bool ---
+	@(link_name="QFutureInterfaceBase_isRunning") _cabi_QFutureInterfaceBase_isRunning :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isStarted") _cabi_QFutureInterfaceBase_isStarted :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_isThrottled") _cabi_QFutureInterfaceBase_isThrottled :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_mutex") _cabi_QFutureInterfaceBase_mutex :: proc "c" (self: rawptr) -> rawptr ---
+	@(link_name="QFutureInterfaceBase_mutexWithInt") _cabi_QFutureInterfaceBase_mutexWithInt :: proc "c" (self: rawptr, param1: i32) -> rawptr ---
+	@(link_name="QFutureInterfaceBase_new") _cabi_QFutureInterfaceBase_new :: proc "c" () -> rawptr ---
+	@(link_name="QFutureInterfaceBase_new2") _cabi_QFutureInterfaceBase_new2 :: proc "c" (other: rawptr) -> rawptr ---
+	@(link_name="QFutureInterfaceBase_operatorAssign") _cabi_QFutureInterfaceBase_operatorAssign :: proc "c" (self: rawptr, other: rawptr) ---
+	@(link_name="QFutureInterfaceBase_operatorEqual") _cabi_QFutureInterfaceBase_operatorEqual :: proc "c" (self: rawptr, other: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_operatorNotEqual") _cabi_QFutureInterfaceBase_operatorNotEqual :: proc "c" (self: rawptr, other: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_progressMaximum") _cabi_QFutureInterfaceBase_progressMaximum :: proc "c" (self: rawptr) -> i32 ---
+	@(link_name="QFutureInterfaceBase_progressMinimum") _cabi_QFutureInterfaceBase_progressMinimum :: proc "c" (self: rawptr) -> i32 ---
+	@(link_name="QFutureInterfaceBase_progressText") _cabi_QFutureInterfaceBase_progressText :: proc "c" (self: rawptr) -> libmiqt.Miqt_String ---
+	@(link_name="QFutureInterfaceBase_progressValue") _cabi_QFutureInterfaceBase_progressValue :: proc "c" (self: rawptr) -> i32 ---
+	@(link_name="QFutureInterfaceBase_reportCanceled") _cabi_QFutureInterfaceBase_reportCanceled :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_reportFinished") _cabi_QFutureInterfaceBase_reportFinished :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_reportResultsReady") _cabi_QFutureInterfaceBase_reportResultsReady :: proc "c" (self: rawptr, beginIndex: i32, endIndex: i32) ---
+	@(link_name="QFutureInterfaceBase_reportStarted") _cabi_QFutureInterfaceBase_reportStarted :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_resultCount") _cabi_QFutureInterfaceBase_resultCount :: proc "c" (self: rawptr) -> i32 ---
+	@(link_name="QFutureInterfaceBase_setExpectedResultCount") _cabi_QFutureInterfaceBase_setExpectedResultCount :: proc "c" (self: rawptr, resultCount: i32) ---
+	@(link_name="QFutureInterfaceBase_setFilterMode") _cabi_QFutureInterfaceBase_setFilterMode :: proc "c" (self: rawptr, enable: bool) ---
+	@(link_name="QFutureInterfaceBase_setPaused") _cabi_QFutureInterfaceBase_setPaused :: proc "c" (self: rawptr, paused: bool) ---
+	@(link_name="QFutureInterfaceBase_setProgressRange") _cabi_QFutureInterfaceBase_setProgressRange :: proc "c" (self: rawptr, minimum: i32, maximum: i32) ---
+	@(link_name="QFutureInterfaceBase_setProgressValue") _cabi_QFutureInterfaceBase_setProgressValue :: proc "c" (self: rawptr, progressValue: i32) ---
+	@(link_name="QFutureInterfaceBase_setProgressValueAndText") _cabi_QFutureInterfaceBase_setProgressValueAndText :: proc "c" (self: rawptr, progressValue: i32, progressText: libmiqt.Miqt_String) ---
+	@(link_name="QFutureInterfaceBase_setRunnable") _cabi_QFutureInterfaceBase_setRunnable :: proc "c" (self: rawptr, runnable: rawptr) ---
+	@(link_name="QFutureInterfaceBase_setThreadPool") _cabi_QFutureInterfaceBase_setThreadPool :: proc "c" (self: rawptr, pool: rawptr) ---
+	@(link_name="QFutureInterfaceBase_setThrottled") _cabi_QFutureInterfaceBase_setThrottled :: proc "c" (self: rawptr, enable: bool) ---
+	@(link_name="QFutureInterfaceBase_togglePaused") _cabi_QFutureInterfaceBase_togglePaused :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_waitForFinished") _cabi_QFutureInterfaceBase_waitForFinished :: proc "c" (self: rawptr) ---
+	@(link_name="QFutureInterfaceBase_waitForNextResult") _cabi_QFutureInterfaceBase_waitForNextResult :: proc "c" (self: rawptr) -> bool ---
+	@(link_name="QFutureInterfaceBase_waitForResult") _cabi_QFutureInterfaceBase_waitForResult :: proc "c" (self: rawptr, resultIndex: i32) ---
+	@(link_name="QFutureInterfaceBase_waitForResume") _cabi_QFutureInterfaceBase_waitForResume :: proc "c" (self: rawptr) ---
+}
+
+// QFutureInterfaceBase — Qt の QFutureInterfaceBase クラスに対応するハンドル。
+QFutureInterfaceBase :: struct {
+	h: rawptr, // CABI 側の不透明ポインタ (QFutureInterfaceBase*)
+}
+
+// NewQFutureInterfaceBase は新しい QFutureInterfaceBase を構築する。
+NewQFutureInterfaceBase :: proc () -> QFutureInterfaceBase {
+	return QFutureInterfaceBase{ h = _cabi_QFutureInterfaceBase_new() }
+}
+
+// NewQFutureInterfaceBase2 は新しい QFutureInterfaceBase を構築する。
+NewQFutureInterfaceBase2 :: proc (other: rawptr) -> QFutureInterfaceBase {
+	return QFutureInterfaceBase{ h = _cabi_QFutureInterfaceBase_new2(other) }
+}
+// (skip) NewQFutureInterfaceBase3: 未対応の引数型を含むため未生成
+
+// QFutureInterfaceBase_ReportStarted
+QFutureInterfaceBase_ReportStarted :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_reportStarted(self.h)
+}
+
+// QFutureInterfaceBase_ReportFinished
+QFutureInterfaceBase_ReportFinished :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_reportFinished(self.h)
+}
+
+// QFutureInterfaceBase_ReportCanceled
+QFutureInterfaceBase_ReportCanceled :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_reportCanceled(self.h)
+}
+
+// QFutureInterfaceBase_ReportResultsReady
+QFutureInterfaceBase_ReportResultsReady :: proc (self: QFutureInterfaceBase, beginIndex: i32, endIndex: i32) {
+	_cabi_QFutureInterfaceBase_reportResultsReady(self.h, beginIndex, endIndex)
+}
+
+// QFutureInterfaceBase_SetRunnable
+QFutureInterfaceBase_SetRunnable :: proc (self: QFutureInterfaceBase, runnable: rawptr) {
+	_cabi_QFutureInterfaceBase_setRunnable(self.h, runnable)
+}
+
+// QFutureInterfaceBase_SetThreadPool
+QFutureInterfaceBase_SetThreadPool :: proc (self: QFutureInterfaceBase, pool: rawptr) {
+	_cabi_QFutureInterfaceBase_setThreadPool(self.h, pool)
+}
+
+// QFutureInterfaceBase_SetFilterMode
+QFutureInterfaceBase_SetFilterMode :: proc (self: QFutureInterfaceBase, enable: bool) {
+	_cabi_QFutureInterfaceBase_setFilterMode(self.h, enable)
+}
+
+// QFutureInterfaceBase_SetProgressRange
+QFutureInterfaceBase_SetProgressRange :: proc (self: QFutureInterfaceBase, minimum: i32, maximum: i32) {
+	_cabi_QFutureInterfaceBase_setProgressRange(self.h, minimum, maximum)
+}
+
+// QFutureInterfaceBase_ProgressMinimum
+QFutureInterfaceBase_ProgressMinimum :: proc (self: QFutureInterfaceBase) -> i32 {
+	return _cabi_QFutureInterfaceBase_progressMinimum(self.h)
+}
+
+// QFutureInterfaceBase_ProgressMaximum
+QFutureInterfaceBase_ProgressMaximum :: proc (self: QFutureInterfaceBase) -> i32 {
+	return _cabi_QFutureInterfaceBase_progressMaximum(self.h)
+}
+
+// QFutureInterfaceBase_IsProgressUpdateNeeded
+QFutureInterfaceBase_IsProgressUpdateNeeded :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isProgressUpdateNeeded(self.h)
+}
+
+// QFutureInterfaceBase_SetProgressValue
+QFutureInterfaceBase_SetProgressValue :: proc (self: QFutureInterfaceBase, progressValue: i32) {
+	_cabi_QFutureInterfaceBase_setProgressValue(self.h, progressValue)
+}
+
+// QFutureInterfaceBase_ProgressValue
+QFutureInterfaceBase_ProgressValue :: proc (self: QFutureInterfaceBase) -> i32 {
+	return _cabi_QFutureInterfaceBase_progressValue(self.h)
+}
+
+// QFutureInterfaceBase_SetProgressValueAndText
+QFutureInterfaceBase_SetProgressValueAndText :: proc (self: QFutureInterfaceBase, progressValue: i32, progressText: libmiqt.Miqt_String) {
+	_cabi_QFutureInterfaceBase_setProgressValueAndText(self.h, progressValue, progressText)
+}
+
+// QFutureInterfaceBase_ProgressText
+QFutureInterfaceBase_ProgressText :: proc (self: QFutureInterfaceBase) -> libmiqt.Miqt_String {
+	return _cabi_QFutureInterfaceBase_progressText(self.h)
+}
+
+// QFutureInterfaceBase_SetExpectedResultCount
+QFutureInterfaceBase_SetExpectedResultCount :: proc (self: QFutureInterfaceBase, resultCount: i32) {
+	_cabi_QFutureInterfaceBase_setExpectedResultCount(self.h, resultCount)
+}
+
+// QFutureInterfaceBase_ExpectedResultCount
+QFutureInterfaceBase_ExpectedResultCount :: proc (self: QFutureInterfaceBase) -> i32 {
+	return _cabi_QFutureInterfaceBase_expectedResultCount(self.h)
+}
+
+// QFutureInterfaceBase_ResultCount
+QFutureInterfaceBase_ResultCount :: proc (self: QFutureInterfaceBase) -> i32 {
+	return _cabi_QFutureInterfaceBase_resultCount(self.h)
+}
+// (skip) QFutureInterfaceBase_queryState: 未対応の型/特殊メソッドのため未生成
+
+// QFutureInterfaceBase_IsRunning
+QFutureInterfaceBase_IsRunning :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isRunning(self.h)
+}
+
+// QFutureInterfaceBase_IsStarted
+QFutureInterfaceBase_IsStarted :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isStarted(self.h)
+}
+
+// QFutureInterfaceBase_IsCanceled
+QFutureInterfaceBase_IsCanceled :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isCanceled(self.h)
+}
+
+// QFutureInterfaceBase_IsFinished
+QFutureInterfaceBase_IsFinished :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isFinished(self.h)
+}
+
+// QFutureInterfaceBase_IsPaused
+QFutureInterfaceBase_IsPaused :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isPaused(self.h)
+}
+
+// QFutureInterfaceBase_IsThrottled
+QFutureInterfaceBase_IsThrottled :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_isThrottled(self.h)
+}
+
+// QFutureInterfaceBase_IsResultReadyAt
+QFutureInterfaceBase_IsResultReadyAt :: proc (self: QFutureInterfaceBase, index: i32) -> bool {
+	return _cabi_QFutureInterfaceBase_isResultReadyAt(self.h, index)
+}
+
+// QFutureInterfaceBase_Cancel
+QFutureInterfaceBase_Cancel :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_cancel(self.h)
+}
+
+// QFutureInterfaceBase_SetPaused
+QFutureInterfaceBase_SetPaused :: proc (self: QFutureInterfaceBase, paused: bool) {
+	_cabi_QFutureInterfaceBase_setPaused(self.h, paused)
+}
+
+// QFutureInterfaceBase_TogglePaused
+QFutureInterfaceBase_TogglePaused :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_togglePaused(self.h)
+}
+
+// QFutureInterfaceBase_SetThrottled
+QFutureInterfaceBase_SetThrottled :: proc (self: QFutureInterfaceBase, enable: bool) {
+	_cabi_QFutureInterfaceBase_setThrottled(self.h, enable)
+}
+
+// QFutureInterfaceBase_WaitForFinished
+QFutureInterfaceBase_WaitForFinished :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_waitForFinished(self.h)
+}
+
+// QFutureInterfaceBase_WaitForNextResult
+QFutureInterfaceBase_WaitForNextResult :: proc (self: QFutureInterfaceBase) -> bool {
+	return _cabi_QFutureInterfaceBase_waitForNextResult(self.h)
+}
+
+// QFutureInterfaceBase_WaitForResult
+QFutureInterfaceBase_WaitForResult :: proc (self: QFutureInterfaceBase, resultIndex: i32) {
+	_cabi_QFutureInterfaceBase_waitForResult(self.h, resultIndex)
+}
+
+// QFutureInterfaceBase_WaitForResume
+QFutureInterfaceBase_WaitForResume :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_waitForResume(self.h)
+}
+
+// QFutureInterfaceBase_Mutex
+QFutureInterfaceBase_Mutex :: proc (self: QFutureInterfaceBase) -> rawptr {
+	return _cabi_QFutureInterfaceBase_mutex(self.h)
+}
+
+// QFutureInterfaceBase_MutexWithInt
+QFutureInterfaceBase_MutexWithInt :: proc (self: QFutureInterfaceBase, param1: i32) -> rawptr {
+	return _cabi_QFutureInterfaceBase_mutexWithInt(self.h, param1)
+}
+
+// QFutureInterfaceBase_OperatorEqual
+QFutureInterfaceBase_OperatorEqual :: proc (self: QFutureInterfaceBase, other: rawptr) -> bool {
+	return _cabi_QFutureInterfaceBase_operatorEqual(self.h, other)
+}
+
+// QFutureInterfaceBase_OperatorNotEqual
+QFutureInterfaceBase_OperatorNotEqual :: proc (self: QFutureInterfaceBase, other: rawptr) -> bool {
+	return _cabi_QFutureInterfaceBase_operatorNotEqual(self.h, other)
+}
+
+// QFutureInterfaceBase_OperatorAssign
+QFutureInterfaceBase_OperatorAssign :: proc (self: QFutureInterfaceBase, other: rawptr) {
+	_cabi_QFutureInterfaceBase_operatorAssign(self.h, other)
+}
+
+// QFutureInterfaceBase_Delete は C++ メモリ上のオブジェクトを破棄する。
+// Odin には GC がないため、利用者が明示的に呼ぶこと。
+QFutureInterfaceBase_Delete :: proc (self: QFutureInterfaceBase) {
+	_cabi_QFutureInterfaceBase_delete(self.h)
+}
