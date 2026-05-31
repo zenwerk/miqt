@@ -183,21 +183,26 @@ func (p CppParameter) RenderTypeOdin(ofs *odinFileState) string {
 	case "uintptr_t", "quintptr":
 		ret = "uintptr"
 	default:
-		// Qt クラス型 (QWidget 等) は不透明構造体へのポインタとして扱う。
-		// CABI では前方宣言された struct なので、Odin でも不透明型を使う。
+		// Qt クラス型 (QWidget 等) は CABI 境界では「不透明ポインタ」として
+		// 渡されます。CABI のヘッダでは前方宣言された struct へのポインタ
+		// (例: QWidget*) ですが、Odin 側にはその構造体の中身が無いため、
+		// rawptr (void* 相当) として扱うのが最も安全かつ単純です。
+		//
+		// 重要: Odin のハンドル型 `QWidget :: struct { h: rawptr }` の h は
+		// rawptr なので、CABI 引数も rawptr にしておけば self.h を暗黙変換
+		// なしでそのまま渡せます。`^QWidget` (ハンドル構造体へのポインタ) と
+		// 混同しないこと — それは全く別物です。
 		if p.QtClassType() {
-			// 不透明型名: そのままクラス名 (例: QWidget)。
-			// ポインタ付与は後段の Pointer/ByRef 判定で行う。
-			ret = cabiClassName(p.ParameterType)
-		} else {
-			// 未知の型。安全のため rawptr に倒す (本来 odinUnsupportedType で
-			// 弾かれているはずだが保険)。
 			return "rawptr"
 		}
+		// 未知の型。安全のため rawptr に倒す (本来 odinUnsupportedType で
+		// 弾かれているはずだが保険)。
+		return "rawptr"
 	}
 
-	// Qt クラス型は常にポインタ渡し。それ以外も Pointer/ByRef ならポインタ化。
-	if p.QtClassType() || p.Pointer || p.ByRef {
+	// 非クラスのスカラ型が Pointer/ByRef の場合はポインタ化する
+	// (例: int* result -> ^i32)。
+	if p.Pointer || p.ByRef {
 		return "^" + ret
 	}
 	return ret
@@ -262,12 +267,16 @@ func (ofs *odinFileState) emitParametersOdin(params []CppParameter) string {
 }
 
 // emitForeignParameters は foreign ブロックの C プロトタイプ用引数リストを生成する。
-// 最小版では Odin 側の表現と CABI の表現がほぼ一致するため共通化できるが、
-// QString だけは Odin 側 string ではなく libmiqt.Miqt_String を使う点に注意。
-func (ofs *odinFileState) emitForeignParameters(params []CppParameter, selfType string) string {
+//
+// CABI 関数の第1引数 self は「Qt オブジェクトの不透明ポインタ」であり、
+// Odin のハンドル構造体ではありません。よって rawptr で宣言します。
+// (Odin の self.h が rawptr なので、これで暗黙変換なしに渡せます。)
+//
+// hasSelf=true のとき先頭に self: rawptr を付ける (static メソッドは false)。
+func (ofs *odinFileState) emitForeignParameters(params []CppParameter, hasSelf bool) string {
 	tmp := make([]string, 0, len(params)+1)
-	if selfType != "" {
-		tmp = append(tmp, "self: ^"+selfType)
+	if hasSelf {
+		tmp = append(tmp, "self: rawptr")
 	}
 	for _, p := range params {
 		tmp = append(tmp, p.odinParameterName()+": "+p.RenderTypeOdin(ofs))
@@ -307,9 +316,9 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			}
 			newName := cabiNewName(c, i)
 
-			// foreign 宣言: X_newN(...) -> ^X (CABI は不透明ポインタを返す)
+			// foreign 宣言: X_newN(...) -> rawptr (CABI は不透明ポインタを返す)
 			ofs.addForeign("\t" + newName + " :: proc \"c\" (" +
-				ofs.emitForeignParameters(ctor.Parameters, "") + ") -> rawptr ---")
+				ofs.emitForeignParameters(ctor.Parameters, false) + ") -> rawptr ---")
 
 			// Odin ラッパ
 			body.WriteString("\n// New" + odinClassName + maybeSuffix(i) +
@@ -339,12 +348,9 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			if retType != "" {
 				foreignRet = " -> " + retType
 			}
-			selfArg := odinClassName
-			if m.IsStatic {
-				selfArg = "" // static メソッドは self を取らない
-			}
+			hasSelf := !m.IsStatic // static メソッドは self を取らない
 			ofs.addForeign("\t" + methodName + " :: proc \"c\" (" +
-				ofs.emitForeignParameters(m.Parameters, selfArg) + ")" + foreignRet + " ---")
+				ofs.emitForeignParameters(m.Parameters, hasSelf) + ")" + foreignRet + " ---")
 
 			// Odin ラッパ
 			odinRet := ""
@@ -377,13 +383,13 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			body.WriteString("}\n")
 		}
 
-		// デストラクタ
+		// デストラクタ。self は Qt オブジェクトの不透明ポインタ (rawptr)。
 		deleteName := cabiDeleteName(c)
-		ofs.addForeign("\t" + deleteName + " :: proc \"c\" (self: ^" + odinClassName + ") ---")
+		ofs.addForeign("\t" + deleteName + " :: proc \"c\" (self: rawptr) ---")
 		body.WriteString("\n// " + odinClassName + "_Delete は C++ メモリ上のオブジェクトを破棄する。\n")
 		body.WriteString("// Odin には GC がないため、利用者が明示的に呼ぶこと。\n")
 		body.WriteString(odinClassName + "_Delete :: proc (self: " + odinClassName + ") {\n")
-		body.WriteString("\t" + deleteName + "(cast(^" + odinClassName + ")self.h)\n")
+		body.WriteString("\t" + deleteName + "(self.h)\n")
 		body.WriteString("}\n")
 	}
 
