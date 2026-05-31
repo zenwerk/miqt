@@ -18,6 +18,18 @@ const (
 	BaseModule              = "github.com/mappu/miqt"
 )
 
+// outputLang は emit する言語バインディングを切り替えるグローバル設定。
+//
+// config-libraries.go の generate(...) 呼び出しは 30 箇所以上あり、すべてに
+// 引数を足すと巨大差分になるため、main() の -lang フラグでここに設定し、
+// generate() 内の Pass 2 で参照する方式にしている。
+//
+//   "go"   : 従来通り gen_*.go を出力 (デフォルト)
+//   "odin" : gen_*.go の代わりに gen_*.odin を出力する
+//
+// いずれの言語でも CABI (gen_*.cpp / gen_*.h) は常に出力される。
+var outputLang = "go"
+
 func cacheFileRoot(inputHeader string) string {
 	return filepath.Join("cachedir", strings.Replace(inputHeader, `/`, `__`, -1))
 }
@@ -224,20 +236,37 @@ func generate(packageName string, srcDirs []string, allowHeaderFn func(string) b
 			counter++
 		}
 
-		goSrc, go64Src, err := emitGo(parsed, filepath.Base(parsed.Filename), packageName)
-		if err != nil {
-			panic(err)
-		}
-
-		err = os.WriteFile(outputName+".go", []byte(goSrc), 0644)
-		if err != nil {
-			panic(err)
-		}
-
-		if len(go64Src) > 0 {
-			err = os.WriteFile(outputName+"_64bit.go", []byte(go64Src), 0644)
+		// 言語バインディングを emit する。
+		//   - "go"   : 従来通り gen_*.go (+ 必要なら _64bit.go)
+		//   - "odin" : gen_*.odin
+		// CABI (.cpp/.h) は言語に依らず後段で常に出力する。
+		switch outputLang {
+		case "odin":
+			odinSrc, err := emitOdin(parsed, filepath.Base(parsed.Filename), packageName)
 			if err != nil {
 				panic(err)
+			}
+			err = os.WriteFile(outputName+".odin", []byte(odinSrc), 0644)
+			if err != nil {
+				panic(err)
+			}
+
+		default: // "go"
+			goSrc, go64Src, err := emitGo(parsed, filepath.Base(parsed.Filename), packageName)
+			if err != nil {
+				panic(err)
+			}
+
+			err = os.WriteFile(outputName+".go", []byte(goSrc), 0644)
+			if err != nil {
+				panic(err)
+			}
+
+			if len(go64Src) > 0 {
+				err = os.WriteFile(outputName+"_64bit.go", []byte(go64Src), 0644)
+				if err != nil {
+					panic(err)
+				}
 			}
 		}
 
@@ -274,8 +303,18 @@ func main() {
 	clang := flag.String("clang", "clang", "Custom path to clang")
 	outDir := flag.String("outdir", "../../", "Output directory for generated gen_** files")
 	extraLibsDir := flag.String("extralibs", "/usr/local/src/", "Base directory to find extra library checkouts")
+	lang := flag.String("lang", "go", "Output language binding: go | odin")
 
 	flag.Parse()
+
+	// emit する言語を設定。generate() の Pass 2 がこのグローバルを参照する。
+	switch *lang {
+	case "go", "odin":
+		outputLang = *lang
+	default:
+		log.Fatalf("unsupported -lang %q (must be 'go' or 'odin')", *lang)
+	}
+	log.Printf("Output language: %s", outputLang)
 
 	ProcessLibraries(*clang, *outDir, *extraLibsDir)
 }
