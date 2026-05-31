@@ -76,21 +76,23 @@ func TestEmitOdinBasic(t *testing.T) {
 		"h: rawptr",
 		// コンストラクタ (QString 引数 -> Miqt_String)
 		"NewQPushButton :: proc (text: libmiqt.Miqt_String) -> QPushButton {",
-		"h = QPushButton_new(text)",
-		// bool メソッド
+		"h = _cabi_QPushButton_new(text)",
+		// bool メソッド (公開名は大文字始まり、呼び出しは _cabi_ 接頭辞)
 		"QPushButton_IsFlat :: proc (self: QPushButton) -> bool {",
-		"return QPushButton_isFlat(self.h)",
+		"return _cabi_QPushButton_isFlat(self.h)",
 		// void + QString 引数メソッド
 		"QPushButton_SetText :: proc (self: QPushButton, text: libmiqt.Miqt_String) {",
-		"QPushButton_setText(self.h, text)",
+		"_cabi_QPushButton_setText(self.h, text)",
 		// ポインタ戻り値メソッド (Qt クラスポインタは CABI 境界で rawptr)
 		"QPushButton_ParentWidget :: proc (self: QPushButton) -> rawptr {",
 		// Delete
 		"QPushButton_Delete :: proc (self: QPushButton) {",
-		"QPushButton_delete(self.h)",
+		"_cabi_QPushButton_delete(self.h)",
 		// foreign 宣言 (一部)。self は不透明ポインタなので rawptr。
-		`QPushButton_new :: proc "c" (text: libmiqt.Miqt_String) -> rawptr ---`,
-		`QPushButton_isFlat :: proc "c" (self: rawptr) -> bool ---`,
+		// Odin の名前空間衝突を避けるため、foreign 識別子は _cabi_ 接頭辞 +
+		// @(link_name) で実シンボルを指定する。
+		`@(link_name="QPushButton_new") _cabi_QPushButton_new :: proc "c" (text: libmiqt.Miqt_String) -> rawptr ---`,
+		`@(link_name="QPushButton_isFlat") _cabi_QPushButton_isFlat :: proc "c" (self: rawptr) -> bool ---`,
 	}
 
 	for _, want := range wantContains {

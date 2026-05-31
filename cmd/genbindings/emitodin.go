@@ -54,9 +54,44 @@ type odinFileState struct {
 	foreignDecls       []string
 }
 
-// addForeign は foreign ブロックに出力する C 関数プロトタイプを 1 行追加する。
-func (ofs *odinFileState) addForeign(decl string) {
+// odinCabiIdent は CABI シンボル名から「Odin ファイル内で使う内部識別子」を導く。
+//
+// 【なぜ別名が必要か】
+//
+// Odin では foreign ブロック内の `X :: proc "c" (...) ---` 宣言と、ファイル
+// スコープの Odin ラッパ `X :: proc (...) {...}` が同じ名前空間を共有する。
+// Go は C 名前空間 (C.X) で分離されるが、Odin は分離されない。
+//
+// 例えば operator QVariant は SafeMethodName が "ToQVariant" になり、CABI 名
+// "QPen_ToQVariant" と Odin ラッパ名 "QPen_ToQVariant" が完全一致して
+// 「Redeclaration」エラーになる。
+//
+// そこで foreign 宣言側の Odin 識別子には接頭辞 `_cabi_` を付けて区別し、
+// 実際にリンクする C シンボル名は @(link_name=...) で指定する。
+func odinCabiIdent(symbolName string) string {
+	return "_cabi_" + symbolName
+}
+
+// addForeign は foreign ブロックに 1 つの C 関数宣言を追加し、
+// Odin ラッパから呼び出すための内部識別子を返す。
+//
+//   symbolName : 実際にリンクする C シンボル名 (例: "QPen_toQVariant")
+//   args       : Odin の引数リスト文字列 (例: "self: rawptr, x: i32")
+//   retType    : Odin の戻り値型 (空文字なら戻り値なし)
+//
+// 生成される宣言の例:
+//
+//	@(link_name="QPen_toQVariant") _cabi_QPen_toQVariant :: proc "c" (self: rawptr) -> rawptr ---
+func (ofs *odinFileState) addForeign(symbolName, args, retType string) string {
+	ident := odinCabiIdent(symbolName)
+	foreignRet := ""
+	if retType != "" {
+		foreignRet = " -> " + retType
+	}
+	decl := "\t@(link_name=\"" + symbolName + "\") " + ident +
+		" :: proc \"c\" (" + args + ")" + foreignRet + " ---"
 	ofs.foreignDecls = append(ofs.foreignDecls, decl)
+	return ident
 }
 
 // ----------------------------------------------------------------------------
@@ -317,8 +352,8 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			newName := cabiNewName(c, i)
 
 			// foreign 宣言: X_newN(...) -> rawptr (CABI は不透明ポインタを返す)
-			ofs.addForeign("\t" + newName + " :: proc \"c\" (" +
-				ofs.emitForeignParameters(ctor.Parameters, false) + ") -> rawptr ---")
+			cabiFn := ofs.addForeign(newName,
+				ofs.emitForeignParameters(ctor.Parameters, false), "rawptr")
 
 			// Odin ラッパ
 			body.WriteString("\n// New" + odinClassName + maybeSuffix(i) +
@@ -326,7 +361,7 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			body.WriteString("New" + odinClassName + maybeSuffix(i) + " :: proc (" +
 				ofs.emitParametersOdin(ctor.Parameters) + ") -> " + odinClassName + " {\n")
 			body.WriteString("\treturn " + odinClassName + "{ h = " +
-				newName + "(" + odinForwardArgs(ctor.Parameters) + ") }\n")
+				cabiFn + "(" + odinForwardArgs(ctor.Parameters) + ") }\n")
 			body.WriteString("}\n")
 		}
 
@@ -344,13 +379,9 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 			retType := m.ReturnType.renderReturnTypeOdin(&ofs)
 
 			// foreign 宣言
-			foreignRet := ""
-			if retType != "" {
-				foreignRet = " -> " + retType
-			}
 			hasSelf := !m.IsStatic // static メソッドは self を取らない
-			ofs.addForeign("\t" + methodName + " :: proc \"c\" (" +
-				ofs.emitForeignParameters(m.Parameters, hasSelf) + ")" + foreignRet + " ---")
+			cabiFn := ofs.addForeign(methodName,
+				ofs.emitForeignParameters(m.Parameters, hasSelf), retType)
 
 			// Odin ラッパ
 			odinRet := ""
@@ -376,20 +407,20 @@ func emitOdin(src *CppParsedHeader, headerName string, packageName string) (stri
 				}
 			}
 			if retType != "" {
-				body.WriteString("\treturn " + methodName + "(" + selfFwd + callArgs + ")\n")
+				body.WriteString("\treturn " + cabiFn + "(" + selfFwd + callArgs + ")\n")
 			} else {
-				body.WriteString("\t" + methodName + "(" + selfFwd + callArgs + ")\n")
+				body.WriteString("\t" + cabiFn + "(" + selfFwd + callArgs + ")\n")
 			}
 			body.WriteString("}\n")
 		}
 
 		// デストラクタ。self は Qt オブジェクトの不透明ポインタ (rawptr)。
 		deleteName := cabiDeleteName(c)
-		ofs.addForeign("\t" + deleteName + " :: proc \"c\" (self: rawptr) ---")
+		cabiDelFn := ofs.addForeign(deleteName, "self: rawptr", "")
 		body.WriteString("\n// " + odinClassName + "_Delete は C++ メモリ上のオブジェクトを破棄する。\n")
 		body.WriteString("// Odin には GC がないため、利用者が明示的に呼ぶこと。\n")
 		body.WriteString(odinClassName + "_Delete :: proc (self: " + odinClassName + ") {\n")
-		body.WriteString("\t" + deleteName + "(self.h)\n")
+		body.WriteString("\t" + cabiDelFn + "(self.h)\n")
 		body.WriteString("}\n")
 	}
 
