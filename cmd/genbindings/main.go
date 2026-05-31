@@ -184,6 +184,17 @@ func generate(packageName string, srcDirs []string, allowHeaderFn func(string) b
 		addKnownTypes(packageName, parsed)
 	}
 
+	// Pass 1 と Pass 2 の間: enum 短縮形を完全修飾形に解決する。
+	//
+	// clang の qualType が短縮形 (例: "WizardStyle") を返したパラメータ型を、
+	// KnownEnums の完全修飾名 (例: "QWizard::WizardStyle") に置き換える。
+	// これがないと emitcabi の RenderTypeCabi が enum をスカラに置換できず、
+	// CABI 境界の C++ 関数定義の外で未解決の enum 名が残り、コンパイル失敗する
+	// (macOS Apple clang 等で発生)。詳細は transformenums.go の冒頭コメント参照。
+	for _, parsed := range processHeaders {
+		astTransformResolveEnumScopes(parsed)
+	}
+
 	//
 	// PASS 2
 	//
