@@ -1,0 +1,10 @@
+# ビルド成果物
+_generated/qt/obj/
+libqt_cabi.dylib
+libqt_cabi.so
+libqt_cabi.dll
+helloworld_app
+build.log
+
+# Odin デバッグ情報
+*.dSYM/
