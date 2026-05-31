@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -17,6 +18,53 @@ func ProcessLibraries(clangBin, outDir, extraLibsDir string) {
 		return func(fullpath string) bool {
 			return !slice_contains(s, filepath.Base(fullpath))
 		}
+	}
+
+	// Odin PoC 用の最小経路。
+	//
+	// 本来の config (下記の Linux パスを多数 generate する処理) は Debian の
+	// システム Qt 前提で重い。Odin バインディングはまだ helloworld が動く
+	// 範囲の最小サブセットしかサポートしないため、QtCore/Gui/Widgets だけを
+	// 生成すれば足りる。環境変数 MIQT_QT5_INCLUDE に Qt5 の include ベース
+	// ディレクトリ (例: macOS Homebrew なら /opt/homebrew/opt/qt@5/include) を
+	// 指定すると、この最小経路が使われる。
+	//
+	// 例:
+	//   export MIQT_QT5_INCLUDE=/opt/homebrew/opt/qt@5/include
+	//   export PKG_CONFIG_PATH=/opt/homebrew/opt/qt@5/lib/pkgconfig
+	//   go run . -lang odin -outdir ../../
+	if qtInc := os.Getenv("MIQT_QT5_INCLUDE"); qtInc != "" {
+		flushKnownTypes()
+		InsertTypedefs(false)
+
+		// macOS の Homebrew Qt5 は framework 形式で、ヘッダ内の
+		// `#include <QtWidgets/qtwidgetsglobal.h>` を解決するには pkg-config が
+		// 返す framework パス (-F/-I.../Headers) だけでは足りず、include の
+		// ベースディレクトリ自体を -I で渡す必要がある。
+		// (Linux のシステム Qt では pkg-config だけで足りるが、ここでは
+		//  明示的に -I を前置しておけば両環境で動く。)
+		cflags := "-I" + qtInc + " " + pkgConfigCflags("Qt5Widgets")
+
+		generate(
+			"qt",
+			[]string{
+				filepath.Join(qtInc, "QtCore"),
+				filepath.Join(qtInc, "QtGui"),
+				filepath.Join(qtInc, "QtWidgets"),
+			},
+			func(fullpath string) bool {
+				fname := filepath.Base(fullpath)
+				if strings.HasPrefix(fname, "qcbor") {
+					return false
+				}
+				return Widgets_AllowHeader(fullpath)
+			},
+			clangBin,
+			cflags,
+			outDir,
+			ClangMatchSameHeaderDefinitionOnly,
+		)
+		return
 	}
 
 	flushKnownTypes()
