@@ -8,8 +8,9 @@
 # (1) _generated/qt/gen_*.cpp を clang++ で .o にコンパイル
 #     - Qt5 のヘッダを使うので pkg-config で flags を取得
 #     - libmiqt/libmiqt.h を見つけるためにリポジトリ root を -I で指定
-# (2) すべての .o をまとめて libqt_cabi.dylib を作る
-#     - Qt フレームワークと libstdc++ を一緒にリンク
+# (2) すべての .o を libqt_cabi にまとめる
+#     - 既定: libqt_cabi.dylib (動的、Odin 実行時に dyld でロード)
+#     - MIQT_STATIC=1: libqt_cabi.a (静的、helloworld_app に取り込む)
 # (3) Odin の helloworld をビルド
 #     - foreign import qt_cabi "system:qt_cabi" を解決するため
 #       -extra-linker-flags にライブラリパスとリンク指定を渡す
@@ -19,8 +20,20 @@
 #   brew install qt@5 pkg-config
 #   export PATH に odin を通す or ODIN= でフルパス指定
 #
+# 【静的ビルド (libqt_cabi のみ)】
+#
+#   MIQT_STATIC=1 ./build.sh
+#
+# 結果: helloworld_app は libqt_cabi.dylib なしで起動する。ただし Qt5
+# framework と libstdc++/libSystem は引き続き動的リンクなので、Homebrew Qt5
+# が必要なのは変わらない。完全な単体配布バイナリにするには Qt5 自体を
+# -static で別途ビルドする必要がある (Homebrew には未提供)。
+#
 # ============================================================
 set -o pipefail
+
+# MIQT_STATIC=1 で静的版を作る
+MIQT_STATIC="${MIQT_STATIC:-0}"
 # 注: set -e / set -u は使わない。
 # - set -e: 並列ジョブの非0終了で全体が即死してしまう
 # - set -u: 未定義変数で死ぬが、export 環境やシェルテーブル参照で誤検知しやすい
@@ -110,30 +123,65 @@ n_fail=$(ls obj/*.err 2>/dev/null | wc -l | tr -d ' ')
 echo "[build.sh] CABI compile: $n_ok ok, $n_fail failed"
 
 # ------------------------------------------------------------
-# (2) libqt_cabi.dylib
-#
-# 失敗した .cpp が外部から参照するシンボルは未解決になりうるが、
-# macOS の -undefined dynamic_lookup で実行時解決にしておく。
-# helloworld が呼ぶシンボルが揃っていれば動く。
+# (2) libqt_cabi (.a または .dylib)
 # ------------------------------------------------------------
-echo "[build.sh] Linking libqt_cabi.dylib..."
-clang++ -dynamiclib obj/*.o $LDFLAGS -lstdc++ \
-    -undefined dynamic_lookup \
-    -install_name "@rpath/libqt_cabi.dylib" \
-    -o "$HERE/libqt_cabi.dylib"
+# 競合を避けるため、両方のパスを毎回除去してから作り直す。
+# Odin の foreign import qt_cabi "system:qt_cabi" は -lqt_cabi をリンカに渡し、
+# リンカは .dylib と .a の両方が同じディレクトリにあると .dylib を優先する。
+# 静的ビルドを意図したのに古い .dylib が残っていると、そちらが選ばれて
+# 「libqt_cabi.dylib が見つからない」実行時エラーになるので確実に消す。
+rm -f "$HERE/libqt_cabi.dylib" "$HERE/libqt_cabi.a"
+
+if [ "$MIQT_STATIC" = "1" ]; then
+    # 静的ライブラリ (.a) を作る。ar はオブジェクトをアーカイブにまとめるだけで
+    # シンボル解決をしない。未解決の Qt/C++ ランタイムシンボルは helloworld_app
+    # の最終リンク時にすべて -framework / -lstdc++ で解決される。
+    echo "[build.sh] Linking libqt_cabi.a (static)..."
+    ar rcs "$HERE/libqt_cabi.a" obj/*.o
+    ranlib "$HERE/libqt_cabi.a" 2>/dev/null || true
+else
+    # 動的ライブラリ (.dylib) を作る。
+    # 失敗した .cpp が外部から参照するシンボルは未解決になりうるが、
+    # macOS の -undefined dynamic_lookup で実行時解決にしておく。
+    # helloworld が呼ぶシンボルが揃っていれば動く。
+    echo "[build.sh] Linking libqt_cabi.dylib (dynamic)..."
+    clang++ -dynamiclib obj/*.o $LDFLAGS -lstdc++ \
+        -undefined dynamic_lookup \
+        -install_name "@rpath/libqt_cabi.dylib" \
+        -o "$HERE/libqt_cabi.dylib"
+fi
 
 # ------------------------------------------------------------
 # (3) Odin helloworld をビルド
 #
 # - -extra-linker-flags でライブラリパスと -lqt_cabi を渡す
-# - -rpath で実行時にも libqt_cabi.dylib を見つけられるようにする
+# - 動的ビルドの場合は -rpath を追加して dyld に .dylib を発見させる
+# - 静的ビルドの場合は Qt5 framework と C++ ランタイムを陽に追加で渡す
+#   (libqt_cabi.a は単なるアーカイブなので、Qt シンボルを最終リンクで解決する
+#    のは helloworld_app 側の責任になる)
 # ------------------------------------------------------------
 echo "[build.sh] Building helloworld..."
 cd "$HERE"
-# 出力名はディレクトリ名 (helloworld) と衝突するので別名にする
-"$ODIN" build helloworld -out:helloworld_app \
-    -extra-linker-flags:"-L$HERE -lqt_cabi -rpath $HERE $LDFLAGS -lstdc++"
+
+if [ "$MIQT_STATIC" = "1" ]; then
+    # 静的ビルドでは libqt_cabi.a に含まれる miqt_exec_callback_* (シグナル/
+    # 仮想関数のコールバック中継) が未解決になる。これらは本来 Odin 側が
+    # @(export) で実装すべきだが、現 emitodin はコールバック未対応のため
+    # 提供されていない。
+    # helloworld は QPushButton.clicked などのコールバックを使わないので、
+    # -undefined dynamic_lookup で「実行時に解決を遅延、呼ばれなければ無害」
+    # にする。呼ばれた瞬間に dyld エラーで落ちるので将来 emit でカバーするか、
+    # ダミースタブを別途リンクする必要がある。
+    "$ODIN" build helloworld -out:helloworld_app \
+        -extra-linker-flags:"-L$HERE -lqt_cabi $LDFLAGS -lc++ -Wl,-undefined,dynamic_lookup"
+else
+    "$ODIN" build helloworld -out:helloworld_app \
+        -extra-linker-flags:"-L$HERE -lqt_cabi -rpath $HERE $LDFLAGS -lstdc++"
+fi
 
 echo
 echo "[build.sh] DONE."
 echo "Run: $HERE/helloworld_app"
+if [ "$MIQT_STATIC" = "1" ]; then
+    echo "(static build: libqt_cabi.a was embedded into helloworld_app)"
+fi
