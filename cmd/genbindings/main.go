@@ -18,18 +18,6 @@ const (
 	BaseModule              = "github.com/mappu/miqt"
 )
 
-// outputLang は emit する言語バインディングを切り替えるグローバル設定。
-//
-// config-libraries.go の generate(...) 呼び出しは 30 箇所以上あり、すべてに
-// 引数を足すと巨大差分になるため、main() の -lang フラグでここに設定し、
-// generate() 内の Pass 2 で参照する方式にしている。
-//
-//   "go"   : 従来通り gen_*.go を出力 (デフォルト)
-//   "odin" : gen_*.go の代わりに gen_*.odin を出力する
-//
-// いずれの言語でも CABI (gen_*.cpp / gen_*.h) は常に出力される。
-var outputLang = "go"
-
 func cacheFileRoot(inputHeader string) string {
 	return filepath.Join("cachedir", strings.Replace(inputHeader, `/`, `__`, -1))
 }
@@ -184,16 +172,9 @@ func generate(packageName string, srcDirs []string, allowHeaderFn func(string) b
 		addKnownTypes(packageName, parsed)
 	}
 
-	// Pass 1 と Pass 2 の間: enum 短縮形を完全修飾形に解決する。
-	//
-	// clang の qualType が短縮形 (例: "WizardStyle") を返したパラメータ型を、
-	// KnownEnums の完全修飾名 (例: "QWizard::WizardStyle") に置き換える。
-	// これがないと emitcabi の RenderTypeCabi が enum をスカラに置換できず、
-	// CABI 境界の C++ 関数定義の外で未解決の enum 名が残り、コンパイル失敗する
-	// (macOS Apple clang 等で発生)。詳細は transformenums.go の冒頭コメント参照。
-	for _, parsed := range processHeaders {
-		astTransformResolveEnumScopes(parsed)
-	}
+	// 派生固有の追加 transform フック (emitdispatch.go 参照)。
+	// upstream miqt にはこの呼び出しは存在しない。
+	runPassTransforms(processHeaders)
 
 	//
 	// PASS 2
@@ -247,39 +228,9 @@ func generate(packageName string, srcDirs []string, allowHeaderFn func(string) b
 			counter++
 		}
 
-		// 言語バインディングを emit する。
-		//   - "go"   : 従来通り gen_*.go (+ 必要なら _64bit.go)
-		//   - "odin" : gen_*.odin
-		// CABI (.cpp/.h) は言語に依らず後段で常に出力する。
-		switch outputLang {
-		case "odin":
-			odinSrc, err := emitOdin(parsed, filepath.Base(parsed.Filename), packageName)
-			if err != nil {
-				panic(err)
-			}
-			err = os.WriteFile(outputName+".odin", []byte(odinSrc), 0644)
-			if err != nil {
-				panic(err)
-			}
-
-		default: // "go"
-			goSrc, go64Src, err := emitGo(parsed, filepath.Base(parsed.Filename), packageName)
-			if err != nil {
-				panic(err)
-			}
-
-			err = os.WriteFile(outputName+".go", []byte(goSrc), 0644)
-			if err != nil {
-				panic(err)
-			}
-
-			if len(go64Src) > 0 {
-				err = os.WriteFile(outputName+"_64bit.go", []byte(go64Src), 0644)
-				if err != nil {
-					panic(err)
-				}
-			}
-		}
+		// 派生固有の言語ディスパッチ (emitdispatch.go 参照)。
+		// upstream miqt は emitGo を直接呼んで gen_*.go を書いていた箇所。
+		writeBindingFile(outputName, parsed, packageName)
 
 		bindingCppSrc, err := emitBindingCpp(parsed, filepath.Base(parsed.Filename))
 		if err != nil {
@@ -318,14 +269,15 @@ func main() {
 
 	flag.Parse()
 
-	// emit する言語を設定。generate() の Pass 2 がこのグローバルを参照する。
-	switch *lang {
-	case "go", "odin":
-		outputLang = *lang
-	default:
-		log.Fatalf("unsupported -lang %q (must be 'go' or 'odin')", *lang)
+	// 派生固有の出力言語設定 (emitdispatch.go 参照)。
+	setOutputLang(*lang)
+
+	// 派生固有の Odin 専用最小経路 (config-libraries-odin.go 参照)。
+	// MIQT_QT5_INCLUDE 環境変数が設定されていれば独自経路を実行し、
+	// upstream の ProcessLibraries はスキップする。
+	if ProcessLibrariesOdin(*clang, *outDir, *extraLibsDir) {
+		return
 	}
-	log.Printf("Output language: %s", outputLang)
 
 	ProcessLibraries(*clang, *outDir, *extraLibsDir)
 }
